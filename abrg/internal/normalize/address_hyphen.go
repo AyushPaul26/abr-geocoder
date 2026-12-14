@@ -140,6 +140,8 @@ var (
 var (
 	// gochi handles: N号地M -> N号地M (keep, add space if needed)
 	gochi = regexp.MustCompile(`(\d+号地)(\d*)`)
+	// banGoRoomOrFloor handles: N番M号のP号室/階 -> N-M P号室/階.
+	banGoRoomOrFloor = regexp.MustCompile(`(\d+)番地?(\d+(?:-\d+)*)号[のノ](\d+(?:号室|階))`)
 	// roomNumber handles: N-N-M室 -> N-N -M室
 	roomNumber = regexp.MustCompile(`(\d+(?:-\d+)+)-(\d+室)`)
 	// floorNumber handles: N-N-MF/階 -> N-N -MF/階
@@ -356,6 +358,12 @@ func AddressNumbersToHyphen(s string) (string, bool) {
 	// Phase 1: Preprocess room/floor patterns
 	if strings.Contains(s, "室") || strings.Contains(s, "F") || strings.Contains(s, "階") {
 		s = applyRules(s, roomFloorRules)
+	}
+
+	// Keep explicit room/floor tokens together before 番地 and の rules
+	// can remove 号 or join their digits to the residential number.
+	if strings.Contains(s, "号の") || strings.Contains(s, "号ノ") {
+		s = banGoRoomOrFloor.ReplaceAllString(s, "${1}-${2} ${3}")
 	}
 
 	// Phase 2: Handle illegal banchi patterns (early return)
